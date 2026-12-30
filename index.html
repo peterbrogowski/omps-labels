@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>OMPS case labels</title>
+<meta name="claude:search" content="A label printing tool for organ perfusion cases. Type a case ID to get a Code 128 barcode label, tick the bolus, infusion and PRN medications being drawn up, and print them on a Zebra label printer or save each label as a PNG. Teal header with live label previews; also called a barcode generator or syringe label maker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a1c);--ink:light-dark(#10272a,#e9f3f3);--soft:light-dark(#4b6265,#a5bcbe);--line:light-dark(#c5d3d4,#2c4548);--field:#0b5c63;--field2:#084a50;--act:light-dark(#0b5c63,#5cc3cb);--on:light-dark(#fff,#06282b);--warn:light-dark(#a63a00,#ffab7a);--warnbg:light-dark(#fff0e6,#3b2013)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+.in{max-width:1160px;margin:auto;padding:0 18px}
+h1,h2,h3,p{margin:0}h1{font-size:22px;line-height:1.2}h2{font-size:32px;line-height:1.08;margin-bottom:6px;letter-spacing:-.01em}h3{font-size:19px;margin:26px 0 4px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1.5px solid var(--act);border-radius:8px;background:transparent;color:var(--act);font-weight:600;cursor:pointer}
+button.go{background:var(--act);color:var(--on)}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid #ff9d4d;outline-offset:2px}
+input:not([type=checkbox]):not([type=radio]),select{min-height:44px;width:100%;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;accent-color:var(--act);flex:none;margin:0}
+.hero{background:var(--field);color:#fff;padding:16px 0 32px}
+.hero button{border-color:#fff;color:#fff}.hero button.go{background:#fff;color:#084a50}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+.case{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:36px;align-items:center}
+.case label{display:block;margin:16px 0 6px;font-weight:600}
+#cid{background:#fff;color:#10272a;border:0;font-size:30px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;min-height:62px}
+.note{min-height:26px;margin-top:8px}.stock{background:var(--field2);border-radius:14px;padding:26px;display:grid;place-items:center}
+canvas{display:block;max-width:100%;height:auto;background:#fff;border-radius:7px}.stock canvas{width:100%;max-width:460px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.step{display:inline-flex;align-items:center;border:1.5px solid currentColor;border-radius:8px}.step button{border:0;color:inherit;width:44px;padding:0;font-size:20px}.step output{min-width:28px;text-align:center;font-weight:700}
+.meds{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:44px;padding-block:34px 120px}
+.sub{color:var(--soft);font-size:15px}.set{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.set label{font-size:14px;font-weight:600}
+.row{border-top:1px solid var(--line);padding:10px 0}.hd{display:flex;gap:12px;align-items:center}.hd label{display:flex;gap:12px;align-items:center;flex:1;cursor:pointer;min-height:44px}
+.hd b,.hd span{display:block}.hd span span{color:var(--soft);font-size:15px;line-height:1.35}
+.hd button{border-color:transparent;padding:8px}.ed{display:grid;gap:10px;padding:8px 0 10px 36px}.ed label{font-size:14px;font-weight:600}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.how{font-size:14px;color:var(--soft);padding-left:36px}.bad{color:var(--warn);font-weight:600}
+.flag{background:var(--warnbg);color:var(--warn);padding:9px 12px;border-radius:8px;font-size:15px;font-weight:600}
+#prev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px;margin-top:16px}#prev canvas{width:100%;border:1px solid var(--line)}#prev button{border:0;padding:2px 0;min-height:36px;font-size:14px}
+.side{align-self:start}
+.bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0}.bar .in{display:flex;gap:12px;align-items:center;justify-content:space-between}
+#msg{font-size:15px}dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(580px,calc(100vw - 24px));max-height:90vh;padding:22px}dialog::backdrop{background:#021416b3}
+.opt{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.opt span{color:var(--soft);font-size:15px;display:block}
+summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}[hidden]{display:none!important}
+#sheet{display:none}
+@media(max-width:820px){.case,.meds{grid-template-columns:minmax(0,1fr);gap:24px}h2{font-size:28px}.stock{padding:16px}}
+@media print{body>*{display:none!important}body>#sheet{display:block!important}#sheet img{display:block;image-rendering:pixelated;break-after:page}#sheet img:last-child{break-after:auto}body{background:#fff}}
+</style></head><body>
+<header class="hero"><div class="in">
+<div class="top"><h1>OMPS case labels</h1><button id="setup" type="button">Printer: choose</button></div>
+<div class="case"><form id="cf"><h2>Case barcode</h2>
+<label for="cid">UNOS ID</label><input id="cid" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="ABCD123">
+<p class="note" id="cnote" role="status">Type the ID. The barcode builds as you type.</p>
+<div class="acts"><button class="go" id="cprint">Print barcode</button><span class="step" data-step="case"><button type="button" aria-label="Fewer barcode copies">−</button><output id="ccop">1</output><button type="button" aria-label="More barcode copies">+</button></span><button type="button" id="cpng">Save PNG</button><button type="button" id="cclr">New case</button></div></form>
+<div class="stock"><canvas id="cprev" role="img" aria-label="Barcode label preview"></canvas></div></div></div></header>
+<main class="in meds"><section><h2>Medication labels</h2>
+<p class="sub">Amounts come from the OrganOx metra IFU Rev 12, pages 31 and 120. Check every label against the vial and the current order.</p>
+<div class="set"><div><label for="ini">Your initials</label><input id="ini" maxlength="4" autocomplete="off"></div><div><label for="vial">Heparin vial</label><select id="vial"><option value="5">5,000 units/mL</option><option value="1">1,000 units/mL</option></select></div></div>
+<div id="list"></div>
+<h3>Add another PRN med</h3><form id="add" class="ed" style="padding-left:0"><div><label for="an">Medication</label><input id="an" maxlength="32" autocomplete="off"></div><div class="set" style="margin:0"><div><label for="aa">Amount and volume</label><input id="aa" maxlength="36" autocomplete="off"></div><div><label for="ad">Concentration or note (optional)</label><input id="ad" maxlength="44" autocomplete="off"></div></div><div class="acts" style="margin:0"><button>Add med</button><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="akeep">Keep on this device (name only)</label></div></form>
+</section><aside class="side"><h2 style="font-size:24px">What will print</h2><label class="opt" style="border:0;padding-bottom:0"><input type="checkbox" id="mid"><b>Put the case ID on med labels</b></label><div id="prev"></div></aside></main>
+<div class="bar"><div class="in"><span id="msg" role="status"></span><button class="go" id="mprint" type="button">Print med labels</button></div></div>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt" style="font-size:24px">Printer setup</h2><p class="sub">Saved on this device. You only do this once.</p>
+<label class="opt"><input type="radio" name="how" value="ble"><div><b>Portable Zebra, Bluetooth</b><span>Chrome or Edge on Windows, Mac or Android. iPhone and iPad browsers don't support it.</span></div></label>
+<label class="opt"><input type="radio" name="how" value="usb"><div><b>Zebra plugged into this laptop, one click</b><span>Needs Zebra's free Browser Print app installed and running.</span></div></label>
+<label class="opt"><input type="radio" name="how" value="sys"><div><b>Regular print window</b><span>Works with any printer already installed on this computer. Set scale to 100% and margins to none.</span></div></label>
+<div class="set"><div><label for="size">Label size (width × height)</label><select id="size"><option value="2x1">2 × 1 in</option><option value="2.25x1.25">2.25 × 1.25 in</option><option value="2.25x0.75">2.25 × 0.75 in</option><option value="3x1">3 × 1 in</option><option value="3x2">3 × 2 in</option><option value="4x2">4 × 2 in</option></select></div><div><label for="dpi">Printer resolution</label><select id="dpi"><option value="203">203 dpi (most portables)</option><option value="300">300 dpi</option></select></div></div>
+<div class="acts"><button id="conn" type="button">Connect Bluetooth printer</button><button id="test" type="button">Print a test label</button><button class="go" id="done" type="button">Done</button></div><p class="note" id="dmsg" role="status"></p>
+<details><summary>Printer not listed, or printing plain code</summary><p class="sub">Turn the printer on, keep it within a few feet, and make sure Bluetooth is on for it. If it still isn't in the list, show every Bluetooth device and pick the printer's name, which is usually its serial number.</p><div class="acts"><button id="all" type="button">Show all Bluetooth devices</button><button id="zmode" type="button">Switch printer to label mode (ZPL)</button></div></details></dialog>
+<div id="sheet" aria-hidden="true"></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const inClaude=!!self.claude?.use;
+
+/* ---------- saved on this device: printer settings, initials, names of added meds. Never the case ID. ---------- */
+const KEY='omps-labels-v1';let S={how:'',size:'2x1',dpi:'203',ini:'',vial:'5',mid:false,kept:[]};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+
+/* ---------- Medications. fixed:true = amount set by the IFU. need:true = user must enter an amount. ---------- */
+const hepB=()=>S.vial=='5'?['10,000 units in 2 mL','5,000 units/mL','Draw 2 mL of 5,000 units/mL.']:['10,000 units in 10 mL','1,000 units/mL','Draw 10 mL of 1,000 units/mL.'];
+const hepI=()=>S.vial=='5'?'5 mL of heparin 5,000 units/mL + 25 mL of 0.9% NaCl.':'25 mL of heparin 1,000 units/mL + 5 mL of 0.9% NaCl.';
+const M=[
+{id:'hepb',g:'Bolus',t:'BOLUS',n:'Heparin',a:()=>hepB()[0],d:()=>hepB()[1],how:()=>hepB()[2],on:1},
+{id:'ca',g:'Bolus',t:'BOLUS',n:'Calcium gluconate 10%',a:'10 mL',d:'100 mg/mL',how:'Draw 10 mL of 10% calcium gluconate.',on:1},
+{id:'cef',g:'Antimicrobial bolus',t:'BOLUS',n:'Cefuroxime',a:'750 mg',d:'',how:'IFU p. 120. Reconstitute per the prescribing information.',on:1},
+{id:'mer',g:'Antimicrobial bolus',t:'BOLUS',n:'Meropenem',a:'',d:'',need:1,how:'Enter the ordered dose. IFU p. 31 gives 250 mg as an example, redosed if perfusion runs past 12 hours.'},
+{id:'mic',g:'Antimicrobial bolus',t:'BOLUS',n:'Micafungin',a:'',d:'',need:1,how:'Enter the ordered dose. The IFU lists none.'},
+{id:'flu',g:'Antimicrobial bolus',t:'BOLUS',n:'Fluconazole',a:'',d:'',need:1,how:'Enter the ordered dose. IFU p. 31 gives 100 mg as an example, not redosed.'},
+{id:'epo',g:'Infusions',t:'INFUSION',n:'Epoprostenol',a:'0.25 mg in 30 mL',d:'8.3 mcg/mL in 0.9% NaCl',how:'0.5 mg vial: add 10 mL of 0.9% NaCl, draw 5 mL through the microbial filter, add 25 mL of 0.9% NaCl.',bad:'A 1.5 mg vial made up the same way gives 0.75 mg, three times the IFU dose.',on:1},
+{id:'hepi',g:'Infusions',t:'INFUSION',n:'Heparin',a:'25,000 units in 30 mL',d:'833 units/mL in 0.9% NaCl',how:hepI,on:1},
+{id:'bile',g:'Infusions',t:'INFUSION',n:'Sodium taurocholate (bile salts)',a:'5.6 g in 30 mL',d:'187 mg/mL in 0.9% NaCl',how:'Dissolve the 5.6 g vial in 30 mL of 0.9% NaCl, then push through the microbial filter.',on:1},
+{id:'ins',g:'Infusions',t:'INFUSION',n:'Insulin',a:'200 units in 30 mL',d:'6.67 units/mL in 0.9% NaCl',how:'2 mL of 100 units/mL + 28 mL of 0.9% NaCl.',on:1},
+{id:'clx',g:'Infusions',t:'INFUSION',n:'CLINIMIX E 5/20',a:'1,000 mL',d:'Nutrition',how:'Hung as a bag. Tick it only if you want an extra label.'},
+{id:'bic',g:'PRN',t:'PRN BOLUS',n:'Sodium bicarbonate 8.4%',a:'',d:'',need:1,chips:['20 mL','10 mL','5 mL'],how:'IFU p. 53: 20 mL first, then up to two more of 5 to 10 mL, if pH is below 7.2 once above 36 °C.'},
+{id:'d20',g:'PRN',t:'PRN BOLUS',n:'Dextrose 20%',a:'',d:'',need:1,chips:['30 mL'],how:'From the program dextrose protocol, not the IFU.'},
+{id:'d50',g:'PRN',t:'PRN BOLUS',n:'Dextrose 50%',a:'',d:'',need:1,chips:['10 mL','20 mL'],how:'From the program dextrose protocol, not the IFU. 20 mL is the high-dose option.'},
+{id:'epob',g:'PRN',t:'PRN BOLUS',n:'Epoprostenol',a:'',d:'',need:1,how:'Enter the ordered dose. The IFU has no bolus dose.'}
+];
+const val=v=>typeof v=='function'?v():v;
+for(const n of S.kept)M.push({id:'k'+M.length,g:'PRN',t:'PRN BOLUS',n,a:'',d:'',need:1,how:'Added on this device.',mine:1});
+M.forEach(m=>{m.sel=!!m.on;m.c=1});
+const amt=m=>(m.ea??val(m.a)).trim(),det=m=>(m.ed??val(m.d)).trim(),edited=m=>!m.need&&!m.mine&&(amt(m)!=val(m.a)||det(m)!=val(m.d));
+
+/* ---------- Code 128 (sets B and C) ---------- */
+const P='212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232'.match(/.{6}/g),STOP='2331112';
+const encode=s=>{const c=[];let z='',set='',i=0;
+ while(i<s.length){const r=/^\d+/.exec(s.slice(i))?.[0].length||0,atEnd=i+r==s.length;
+  if(set!='C'&&r>=4&&!(r%2)&&(atEnd||r>=6||i==0)){c.push(set?99:105);z+=set?'>5':'>;';set='C'}
+  if(set=='C'){if(r>=2){c.push(+s.substr(i,2));z+=s.substr(i,2);i+=2;continue}c.push(100);z+='>6';set='B'}
+  if(!set){c.push(104);z+='>:';set='B'}
+  c.push(s.charCodeAt(i)-32);z+=s[i++]}
+ const k=c.reduce((a,v,i)=>a+v*(i||1),0)%103;
+ return{bars:[...c,k].map(v=>P[v]).join('')+STOP,mods:(c.length+1)*11+13,z}};
+
+/* ---------- One layout, two outputs: canvas (preview, PNG, print window) and ZPL (Zebra) ---------- */
+const dims=()=>{const[w,h]=S.size.split('x').map(Number);return{w,h,W:Math.round(w*S.dpi),H:Math.round(h*S.dpi)}};
+const tw=s=>[...s].reduce((a,c)=>a+(/[MW@%m]/.test(c)?.86:/[A-Z0-9]/.test(c)?.6:/[ .,:;'!|()\/il-]/.test(c)?.34:.54),0);
+const fit=(s,h,w)=>Math.max(10,Math.floor(Math.min(h,w/tw(s))));
+const caseLabel=id=>{const{W,H}=dims(),p=Math.round(H*.07),e=encode(id),m=Math.floor(W/(e.mods+20)),L=[];
+ const th=fit(id,H*.22,W-2*p),bh=H-3*p-th;
+ if(m>=1)L.push({k:'bar',x:Math.round((W-e.mods*m)/2),y:p,h:bh,m,e});
+ L.push({k:'txt',s:id,x:Math.round((W-tw(id)*th)/2),y:H-p-th,h:th});return{L,W,H,m}};
+const stamp=()=>{const d=new Date,z=n=>String(n).padStart(2,'0');return`${z(d.getMonth()+1)}/${z(d.getDate())}/${z(d.getFullYear()%100)} ${z(d.getHours())}:${z(d.getMinutes())}`};
+const medLabel=m=>{const{W,H}=dims(),p=Math.round(Math.min(W,H)*.045),w=W-2*p,u=H/203,L=[],at=(s,y,h,o={})=>{if(!s)return;const f=fit(s,h*u,o.w||w);L.push({k:'txt',s,x:Math.round(o.r?W-p-tw(s)*f:p),y:Math.round(y*u+(h*u-f)/2),h:f,rev:o.rev})};
+ const solid=m.t=='INFUSION';L.push({k:'box',x:0,y:0,w:W,h:Math.round(36*u),f:solid});
+ const bh=fit(m.t,28*u,w);L.push({k:'txt',s:m.t,x:p,y:Math.round((36*u-bh)/2)+1,h:bh,rev:solid});
+ at(m.n,42,42);at(amt(m)||'ENTER AMOUNT',88,38);at(det(m),130,26);
+ const id=S.mid&&$('cid').value.trim().toUpperCase(),who='By '+(S.ini||'____');
+ at('Prep '+stamp()+'  '+who,164,24,{w:id?w*.62:w});if(id)at(id,164,24,{w:w*.34,r:1});return{L,W,H}};
+const draw=(cv,{L,W,H})=>{cv.width=W;cv.height=H;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ for(const o of L){x.fillStyle=o.rev?'#fff':'#000';
+  if(o.k=='bar'){let q=o.x;[...o.e.bars].forEach((b,i)=>{if(!(i%2))x.fillRect(q,o.y,b*o.m,o.h);q+=b*o.m})}
+  else if(o.k=='box'){if(o.f)x.fillRect(o.x,o.y,o.w,o.h);else{x.lineWidth=3;x.strokeRect(o.x+1.5,o.y+1.5,o.w-3,o.h-3)}}
+  else{x.save();x.font=`700 ${o.h}px Arial,Helvetica,sans-serif`;x.textBaseline='alphabetic';x.translate(o.x,o.y+o.h*.86);x.scale(Math.min(1.15,tw(o.s)*o.h/x.measureText(o.s).width),1);x.fillText(o.s,0,0);x.restore()}}
+ return cv};
+const hx=s=>s.replace(/[\^~_\\]/g,c=>'_'+c.charCodeAt(0).toString(16).toUpperCase());
+const zpl=({L,W,H},n=1)=>`^XA^CI28^PW${W}^LL${H}^LH0,0`+L.map(o=>{const at=`^FO${Math.round(o.x)},${Math.round(o.y)}`;
+ return o.k=='bar'?`${at}^BY${o.m}^BCN,${Math.round(o.h)},N,N,N,N^FD${o.e.z}^FS`:o.k=='box'?`${at}^GB${o.w},${o.h},${o.f?o.h:3}^FS`:`${at}${o.rev?'^FR':''}^A0N,${o.h},${o.h}^FH^FD${hx(o.s)}^FS`}).join('')+`^PQ${n}^XZ\r\n`;
+
+/* ---------- Printing ---------- */
+const SVC='38eb4a80-c570-11e3-9507-0002a5d5c51b',TX='38eb4a82-c570-11e3-9507-0002a5d5c51b';let dev,tx;
+const names={ble:'Bluetooth Zebra',usb:'Zebra on this laptop',sys:'print window'};
+const say=(t,bad)=>{for(const i of['msg','dmsg']){$(i).textContent=t;$(i).className=bad?'bad':''}$('dmsg').classList.add('note')};
+const link=async()=>{const g=await dev.gatt.connect();tx=await(await g.getPrimaryService(SVC)).getCharacteristic(TX)};
+const connect=async all=>{if(!navigator.bluetooth)throw Error('This browser can\'t use Bluetooth. Open this page in Chrome or Edge on a laptop or Android phone.');
+ dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:[SVC]}:{filters:[{services:[SVC]},{services:[0xFE79]},{namePrefix:'XX'},{namePrefix:'ZQ'},{namePrefix:'Zebra'}],optionalServices:[SVC]});
+ dev.addEventListener('gattserverdisconnected',()=>{tx=null;head()});say('Connecting…');await link();say('Connected to '+(dev.name||'printer')+'.');head()};
+const push=async str=>{const b=new TextEncoder().encode(str);for(const n of[180,20])try{for(let i=0;i<b.length;i+=n)await tx.writeValueWithResponse(b.slice(i,i+n));return}catch(e){if(n==20||!dev?.gatt.connected)throw e}};
+const bp=async(path,body)=>{let err;for(const u of location.protocol=='https:'?['https://localhost:9101/','http://localhost:9100/']:['http://localhost:9100/','https://localhost:9101/'])try{const r=await fetch(u+path,body?{method:'POST',body}:{});if(!r.ok)throw Error(await r.text()||'Printer error');return await r.text()}catch(e){err=e;if(!(e instanceof TypeError))throw e}throw Error('Can\'t reach Zebra Browser Print. Check that it is installed and running, and allow this page to use it if the browser asks.')};
+const usb=async str=>{let t=(await bp('default?type=printer')).trim(),d=t&&JSON.parse(t);if(!d?.uid)d=JSON.parse(await bp('available')||'{}').printer?.[0];if(!d)throw Error('Browser Print is running but found no Zebra printer. Check the cable and power.');await bp('write',JSON.stringify({device:d,data:str}))};
+const url=l=>draw(document.createElement('canvas'),l).toDataURL('image/png');
+const sys=async jobs=>{const{w,h}=dims(),s=$('sheet');s.innerHTML=`<style>@page{size:${w}in ${h}in;margin:0}#sheet img{width:${w}in;height:${h}in}</style>`+jobs.map(j=>`<img alt="" src="${url(j.l)}">`.repeat(j.n)).join('');await Promise.all([...s.querySelectorAll('img')].map(i=>i.decode()));print()};
+let busy=false;
+const run=async jobs=>{if(busy)return;const n=jobs.reduce((a,j)=>a+j.n,0),one=n==1?'1 label':n+' labels';
+ if(inClaude)return say('This is the preview copy, which can\'t reach a printer. Save PNG works here. Use the downloaded file to print.',1);
+ if(!S.how)return openSetup();busy=true;let sent=0;
+ try{if(S.how=='sys'){await sys(jobs);say('Print window opened for '+one+'.')}
+  else if(S.how=='usb'){say('Sending '+one+'…');await usb(jobs.map(j=>zpl(j.l,j.n)).join(''));say('Sent '+one+' to the printer.')}
+  else{if(!dev)await connect();if(!tx)await link();for(const j of jobs){say(`Sending label ${sent+1} of ${jobs.length}…`);await push(zpl(j.l,j.n));sent++}say('Sent '+one+' to the printer.')}}
+ catch(e){tx=null;say(e.name=='NotFoundError'?'No printer picked.':(sent?`Stopped after ${sent} of ${jobs.length}. Check what printed before you retry. `:'')+(e.message||'Printing failed.'),1)}
+ busy=false;head()};
+
+/* ---------- Screen ---------- */
+const head=()=>{$('setup').textContent='Printer: '+(S.how=='ble'?(tx?dev.name||'connected':'Bluetooth, not connected'):names[S.how]||'choose')};
+const SAMPLE='ABCD123',id=()=>$('cid').value.trim().toUpperCase();let ccop=1,typed=0;
+const okId=()=>/^[A-Z0-9-]+$/.test(id())&&caseLabel(id()).m>=2;
+const showCase=()=>{const v=id(),n=$('cnote');draw($('cprev'),caseLabel(/^[A-Z0-9-]+$/.test(v)?v:SAMPLE));$('cprev').style.opacity=v&&okId()?1:.35;
+ n.textContent=!v?'Type the ID. The barcode builds as you type.':!/^[A-Z0-9-]+$/.test(v)?'Use letters, numbers and dashes only.':!okId()?'Too long to scan reliably on this label size. Choose a wider label.':/^[A-Z]{4}\d{3,4}[A-Z]?$/.test(v)?'Read it back against DonorNet: '+[...v].join(' '):'This doesn\'t look like a UNOS ID (4 letters, then 3 or 4 numbers). Check it before printing.';
+ $('cprint').disabled=$('cpng').disabled=!okId()};
+const G=['Bolus','Antimicrobial bolus','Infusions','PRN'];
+const list=()=>{$('list').innerHTML=G.map(g=>`<h3>${g}</h3>`+M.filter(m=>m.g==g).map(m=>{const i=m.id,open=m.open||m.sel&&m.need;return`<div class="row"><div class="hd"><label><input type="checkbox" id="s-${i}" data-m="${i}" data-f="sel" ${m.sel?'checked':''}><span><b>${esc(m.n)}</b><span>${esc(amt(m)||'Amount needed')}${m.c>1?' × '+m.c+' labels':''}${edited(m)?' <em class="bad">Changed from the IFU</em>':''}</span></span></label><button type="button" data-m="${i}" data-f="open" aria-expanded="${!!m.open}">${m.open?'Close':'Details'}</button></div>${open?`<div class="ed">${m.chips?`<div class="chips">${m.chips.map(c=>`<button type="button" data-m="${i}" data-f="chip" data-v="${c}" class="${amt(m)==c?'go':''}">${c}</button>`).join('')}</div>`:''}<div class="set" style="margin:0"><div><label for="a-${i}">Amount and volume</label><input id="a-${i}" data-m="${i}" data-f="ea" maxlength="36" value="${esc(amt(m))}"></div><div><label for="d-${i}">Concentration or note</label><input id="d-${i}" data-m="${i}" data-f="ed" maxlength="44" value="${esc(det(m))}"></div></div><div class="acts" style="margin:0"><span class="step"><button type="button" data-m="${i}" data-f="less" aria-label="Fewer copies">−</button><output>${m.c}</output><button type="button" data-m="${i}" data-f="more" aria-label="More copies">+</button></span>${m.mine?`<button type="button" data-m="${i}" data-f="rm">Remove</button>`:''}</div></div>`:''}${open||m.bad?`<p class="how">${open?esc(val(m.how)):''} ${m.bad?`<span class="bad">${esc(m.bad)}</span>`:''}</p>`:''}</div>`}).join('')).join('')};
+const picks=()=>M.filter(m=>m.sel);
+const prev=()=>{const s=picks(),miss=s.filter(m=>!amt(m)),n=s.reduce((a,m)=>a+m.c,0);$('prev').innerHTML=s.map(m=>`<div><canvas id="p-${m.id}" role="img" aria-label="${esc(m.t+' '+m.n+' '+amt(m))}"></canvas><button type="button" data-png="${m.id}" ${amt(m)?'':'disabled'}>Save PNG</button></div>`).join('')||'<p class="sub">Tick a med to see its label.</p>';s.forEach(m=>draw($('p-'+m.id),medLabel(m)));
+ $('mprint').textContent=n?`Print ${n} med label${n>1?'s':''}`:'Print med labels';$('mprint').disabled=!n||!!miss.length;
+ say(miss.length?'Enter an amount for '+miss.map(m=>m.n).join(', ')+'.':'',miss.length)};
+const all=()=>{list();prev()};
+const png=async(l,name)=>{const c=draw(document.createElement('canvas'),l),blob=await new Promise(r=>c.toBlob(r,'image/png'));
+ try{if(inClaude){const d=await claude.use('downloads');if(!d)return say('Saving isn\'t available in this view.',1);await d.save({filename:name,data:blob});return}
+  const f=new File([blob],name,{type:'image/png'});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}catch(e){if(e.name!='AbortError')say('The PNG was not saved.',1)}};
+const openSetup=()=>{for(const r of document.getElementsByName('how'))r.checked=r.value==S.how;$('conn').hidden=S.how!='ble';$('dlg').showModal()};
+
+$('cf').onsubmit=e=>{e.preventDefault();if(okId())run([{l:caseLabel(id()),n:ccop}])};
+$('cid').oninput=()=>{typed=Date.now();showCase();if(S.mid)prev()};
+$('cpng').onclick=()=>png(caseLabel(id()),id()+'-barcode.png');
+$('cclr').onclick=()=>{$('cid').value='';M.forEach(m=>{delete m.ea;delete m.ed;m.sel=!!m.on;m.c=1;m.open=0});ccop=1;$('ccop').textContent=1;showCase();all();$('cid').focus()};
+document.querySelector('[data-step=case]').onclick=e=>{const b=e.target.closest('button');if(b)$('ccop').textContent=ccop=Math.min(20,Math.max(1,ccop+(b.nextElementSibling?-1:1)))};
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=M.find(x=>x.id==b.dataset.m),f=b.dataset.f;if(f=='open')m.open=!m.open;if(f=='chip')m.ea=b.dataset.v;if(f=='less')m.c=Math.max(1,m.c-1);if(f=='more')m.c=Math.min(9,m.c+1);if(f=='rm'){M.splice(M.indexOf(m),1);S.kept=S.kept.filter(n=>n!=m.n);save()}all()});
+$('list').addEventListener('input',e=>{const m=M.find(x=>x.id==e.target.dataset.m),f=e.target.dataset.f;if(f=='sel'){m.sel=e.target.checked;all();$('s-'+m.id).focus()}else{m[f]=e.target.value;prev()}});
+$('list').addEventListener('change',e=>{if(e.target.dataset.f!='sel'){const n=document.activeElement?.id;setTimeout(()=>{const a=document.activeElement?.id;list();if(a&&$(a))$(a).focus()},150)}});
+$('add').onsubmit=e=>{e.preventDefault();const n=$('an').value.trim(),a=$('aa').value.trim();if(!n||!a)return say('Enter the medication and its amount.',1);M.push({id:'k'+Date.now(),g:'PRN',t:'PRN BOLUS',n,a:'',d:'',ea:a,ed:$('ad').value,need:1,mine:1,sel:true,c:1,how:'Added on this device. Not from the IFU.'});if($('akeep').checked&&!S.kept.includes(n)){S.kept.push(n);save()}e.target.reset();all()};
+$('prev').onclick=e=>{const m=M.find(x=>x.id==e.target.dataset.png);if(m)png(medLabel(m),(m.t+' '+m.n).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png')};
+$('mprint').onclick=()=>run(picks().map(m=>({l:medLabel(m),n:m.c})));
+$('ini').oninput=e=>{S.ini=e.target.value.trim().toUpperCase();save();prev()};
+$('vial').onchange=e=>{S.vial=e.target.value;save();all()};$('mid').onchange=e=>{S.mid=e.target.checked;save();prev()};
+$('setup').onclick=openSetup;$('done').onclick=()=>$('dlg').close();
+$('dlg').addEventListener('change',e=>{const t=e.target;if(t.name=='how')S.how=t.value;if(t.id=='size'||t.id=='dpi')S[t.id]=t.value;$('conn').hidden=S.how!='ble';save();head();showCase();prev()});
+const tryIt=f=>async()=>{try{await f()}catch(e){say(e.name=='NotFoundError'?'No printer picked.':e.message,1)}};
+$('conn').onclick=tryIt(()=>connect());$('all').onclick=tryIt(()=>{S.how='ble';save();return connect(true)});
+$('zmode').onclick=tryIt(async()=>{const c='! U1 setvar "device.languages" "zpl"\r\n';if(S.how=='usb')await usb(c);else{if(!dev)await connect();if(!tx)await link();await push(c)}say('Sent. Print a test label to check.')});
+$('test').onclick=()=>run([{l:caseLabel('TEST123'),n:1}]);
+/* A checklist link can carry the ID after #, e.g. omps-labels.html#ABCD123. The part after # is never sent to the web server. */
+const fromLink=()=>{const h=decodeURIComponent(location.hash.slice(1)).toUpperCase();if(!inClaude&&/^[A-Z0-9-]{3,20}$/.test(h)){$('cid').value=h;typed=Date.now();showCase();prev();history.replaceState(null,'',location.pathname+location.search)}};
+addEventListener('hashchange',fromLink);
+/* An ID left on screen for 12 hours is cleared so it can't end up on the next case. */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('cid').value&&Date.now()-typed>432e5)$('cclr').click();else prev()}});
+$('ini').value=S.ini;$('vial').value=S.vial;$('mid').checked=S.mid;$('size').value=S.size;$('dpi').value=S.dpi;head();showCase();all();fromLink();
+}
+</script></body></html>
