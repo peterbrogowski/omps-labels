@@ -61,12 +61,12 @@ summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}[hidden]{d
 </section><aside class="side"><h2 style="font-size:24px">What will print</h2><label class="opt" style="border:0;padding-bottom:0"><input type="checkbox" id="mid"><b>Put the case ID on med labels</b></label><div id="prev"></div></aside></main>
 <div class="bar"><div class="in"><span id="msg" role="status"></span><button class="go" id="mprint" type="button">Print med labels</button></div></div>
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt" style="font-size:24px">Printer setup</h2><p class="sub">Saved on this device. You only do this once.</p>
-<label class="opt"><input type="radio" name="how" value="ble"><div><b>Portable Zebra, Bluetooth</b><span>Chrome or Edge on Windows, Mac or Android. iPhone and iPad browsers don't support it.</span></div></label>
+<label class="opt"><input type="radio" name="how" value="ble"><div><b>Portable Zebra, Bluetooth</b><span>Chrome or Edge on Windows, Mac or Android, not iPhone or iPad. First time: hold the printer's FEED button for 5 seconds until its Bluetooth light flashes, then connect.</span></div></label>
 <label class="opt"><input type="radio" name="how" value="usb"><div><b>Zebra plugged into this laptop, one click</b><span>Needs Zebra's free Browser Print app installed and running.</span></div></label>
 <label class="opt"><input type="radio" name="how" value="sys"><div><b>Regular print window</b><span>Works with any printer already installed on this computer. Set scale to 100% and margins to none.</span></div></label>
-<div class="set"><div><label for="size">Label size (width × height)</label><select id="size"><option value="2x1">2 × 1 in</option><option value="2.25x1.25">2.25 × 1.25 in</option><option value="2.25x0.75">2.25 × 0.75 in</option><option value="3x1">3 × 1 in</option><option value="3x2">3 × 2 in</option><option value="4x2">4 × 2 in</option></select></div><div><label for="dpi">Printer resolution</label><select id="dpi"><option value="203">203 dpi (most portables)</option><option value="300">300 dpi</option></select></div></div>
+<div class="set"><div><label for="size">Label size (width × height)</label><select id="size"><option value="2x1">2 × 1 in</option><option value="2.25x1.25">2.25 × 1.25 in</option><option value="2.25x0.75">2.25 × 0.75 in</option><option value="3x1">3 × 1 in</option><option value="3x2">3 × 2 in</option><option value="4x2">4 × 2 in</option></select></div><div><label for="dpi">Printer resolution</label><select id="dpi"><option value="203">203 dpi (most portables)</option><option value="300">300 dpi</option></select></div><div><label for="shift">Move printing to the right</label><select id="shift"><option value="0">No shift</option><option value="0.1">0.1 in</option><option value="0.2">0.2 in</option><option value="0.3">0.3 in</option><option value="0.4">0.4 in</option><option value="0.5">0.5 in</option></select></div></div>
 <div class="acts"><button id="conn" type="button">Connect Bluetooth printer</button><button id="test" type="button">Print a test label</button><button class="go" id="done" type="button">Done</button></div><p class="note" id="dmsg" role="status"></p>
-<details><summary>Printer not listed, or printing plain code</summary><p class="sub">Turn the printer on, keep it within a few feet, and make sure Bluetooth is on for it. If it still isn't in the list, show every Bluetooth device and pick the printer's name, which is usually its serial number.</p><div class="acts"><button id="all" type="button">Show all Bluetooth devices</button><button id="zmode" type="button">Switch printer to label mode (ZPL)</button></div><p class="sub" style="margin-top:12px">Connection details: <span id="diag">none yet</span></p></details></dialog>
+<details><summary>Printer not listed, or printing plain code</summary><p class="sub">Newer Zebras only accept a new computer in pairing mode: hold FEED for 5 seconds until the Bluetooth light flashes, then connect within 2 minutes. If the printer still isn't in the list, show every Bluetooth device and pick the printer's name, which is usually its serial number.</p><div class="acts"><button id="all" type="button">Show all Bluetooth devices</button><button id="zmode" type="button">Turn on ZPL labels</button></div><p class="sub" style="margin-top:12px">Connection details: <span id="diag">none yet</span></p></details></dialog>
 <div id="sheet" aria-hidden="true"></div>
 <script>
 {
@@ -74,7 +74,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#
 const inClaude=!!self.claude?.use;
 
 /* ---------- saved on this device: printer settings, initials, names of added meds. Never the case ID. ---------- */
-const KEY='omps-labels-v1';let S={how:'',size:'2x1',dpi:'203',ini:'',vial:'5',mid:false,kept:[]};
+const KEY='omps-labels-v1';let S={how:'',size:'2x1',dpi:'203',shift:'0',ini:'',vial:'5',mid:false,kept:[]};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 
@@ -115,7 +115,7 @@ const encode=s=>{const c=[];let z='',set='',i=0;
  return{bars:[...c,k].map(v=>P[v]).join('')+STOP,mods:(c.length+1)*11+13,z}};
 
 /* ---------- One layout, two outputs: canvas (preview, PNG, print window) and ZPL (Zebra) ---------- */
-const dims=()=>{const[w,h]=S.size.split('x').map(Number);return{w,h,W:Math.round(w*S.dpi),H:Math.round(h*S.dpi)}};
+const dims=()=>{const[w,h]=S.size.split('x').map(Number);return{w,h,W:Math.round((w==3?2.8:w)*S.dpi),H:Math.round(h*S.dpi)}/* 3 in portables print 2.8 in wide */};
 const tw=s=>[...s].reduce((a,c)=>a+(/[MW@%m]/.test(c)?.86:/[A-Z0-9]/.test(c)?.6:/[ .,:;'!|()\/il-]/.test(c)?.34:.54),0);
 const fit=(s,h,w)=>Math.max(10,Math.floor(Math.min(h,w/tw(s))));
 const caseLabel=id=>{const{W,H}=dims(),p=Math.round(H*.07),e=encode(id),m=Math.floor(W/(e.mods+20)),L=[];
@@ -136,7 +136,8 @@ const draw=(cv,{L,W,H})=>{cv.width=W;cv.height=H;const x=cv.getContext('2d');x.f
   else{x.save();x.font=`700 ${o.h}px Arial,Helvetica,sans-serif`;x.textBaseline='alphabetic';x.translate(o.x,o.y+o.h*.86);x.scale(Math.min(1.15,tw(o.s)*o.h/x.measureText(o.s).width),1);x.fillText(o.s,0,0);x.restore()}}
  return cv};
 const hx=s=>s.replace(/[\^~_\\]/g,c=>'_'+c.charCodeAt(0).toString(16).toUpperCase());
-const zpl=({L,W,H},n=1)=>`^XA^CI28^PW${W}^LL${H}^LH0,0`+L.map(o=>{const at=`^FO${Math.round(o.x)},${Math.round(o.y)}`;
+const sh=()=>Math.round(S.shift*S.dpi);
+const zpl=({L,W,H},n=1)=>`^XA^CI28^PW${W+sh()}^LL${H}^LH${sh()},0`+L.map(o=>{const at=`^FO${Math.round(o.x)},${Math.round(o.y)}`;
  return o.k=='bar'?`${at}^BY${o.m}^BCN,${Math.round(o.h)},N,N,N,N^FD${o.e.z}^FS`:o.k=='box'?`${at}^GB${o.w},${o.h},${o.f?o.h:3}^FS`:`${at}${o.rev?'^FR':''}^A0N,${o.h},${o.h}^FH^FD${hx(o.s)}^FS`}).join('')+`^PQ${n}^XZ\r\n`;
 
 /* ---------- Printing ---------- */
@@ -144,26 +145,30 @@ const SVC='38eb4a80-c570-11e3-9507-0002a5d5c51b',TX='38eb4a82-c570-11e3-9507-000
 const names={ble:'Bluetooth Zebra',usb:'Zebra on this laptop',sys:'print window'};
 const say=(t,bad)=>{for(const i of['msg','dmsg']){$(i).textContent=t;$(i).className=bad?'bad':''}$('dmsg').classList.add('note')};
 const RX='38eb4a81-c570-11e3-9507-0002a5d5c51b',nap=ms=>new Promise(r=>setTimeout(r,ms));
-let diag='';const log=t=>{diag+=(diag&&' · ')+t;$('diag').textContent=diag};
-const link=async()=>{diag=diag.slice(-600);log('v3');let step='connect';try{const g=await dev.gatt.connect();step='find service';const s=await g.getPrimaryService(SVC);step='find channel';const c=await s.getCharacteristic(TX),p=c.properties||{};
+let diag='',heard='';const log=t=>{diag+=(diag&&' · ')+t;$('diag').textContent=diag};
+const link=async()=>{diag=diag.slice(-600);log('v4');let step='connect';try{const g=await dev.gatt.connect();step='find service';const s=await g.getPrimaryService(SVC);step='find channel';const c=await s.getCharacteristic(TX),p=c.properties||{};
   log('write '+(p.write?'yes':'no')+', fast write '+(p.writeWithoutResponse?'yes':'no'));
   try{const d=await g.getPrimaryService(0x180A),v=await(await d.getCharacteristic(0x2A24)).readValue();log('model '+new TextDecoder().decode(v).replace(/\0/g,''))}catch{log('model not given')}
   /* Asking to listen also makes the computer offer to pair, when the printer insists on pairing. */
-  try{await(await s.getCharacteristic(RX)).startNotifications();log('listening')}catch(e){log('listen: '+e.message)}
+  try{const r=await s.getCharacteristic(RX);r.addEventListener?.('characteristicvaluechanged',e=>{heard+=new TextDecoder().decode(e.target.value)});await r.startNotifications();log('listening')}catch(e){log('listen: '+e.message)}
   tx=c}catch(e){log(step+': '+e.message);throw e}};
 const connect=async all=>{if(!navigator.bluetooth)throw Error('This browser can\'t use Bluetooth. Open this page in Chrome or Edge on a laptop or Android phone.');
  dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:[SVC,0x180A]}:{filters:[{services:[SVC]},{services:[0xFE79]},{namePrefix:'XX'},{namePrefix:'ZQ'},{namePrefix:'Zebra'}],optionalServices:[SVC,0x180A]});
- dev.addEventListener('gattserverdisconnected',()=>{tx=null;head()});say('Connecting…');await link();say('Connected to '+(dev.name||'printer')+'.');head()};
+ dev.addEventListener('gattserverdisconnected',()=>{tx=null;head()});say('Connecting…');await link();head();const n=dev.name||'printer';say('Connected to '+n+'. Checking its settings…');say('Connected to '+n+'.'+await ready());head()};
 /* Small pieces, each retried after a pause, because printers refuse data while they are busy. If the confirmed kind of write keeps failing, reconnect and use the unconfirmed kind. */
 let fast=false;
 const pieces=async b=>{for(let i=0;i<b.length;i+=20){const part=b.slice(i,i+20);for(let k=0;;k++)try{if(fast){await tx.writeValueWithoutResponse(part);await nap(25)}else await tx.writeValueWithResponse(part);break}catch(e){if(k>=3||!dev.gatt.connected)throw Object.assign(e,{at:i});await nap(150*(k+1))}}};
 const push=async str=>{const b=new TextEncoder().encode(str);let err;
  for(const mode of[fast,!fast]){fast=mode;try{if(!tx||!dev.gatt.connected)await link();await pieces(b);return}catch(e){err=e;log((mode?'fast ':'')+'write stopped at '+(e.at??'start')+' of '+b.length+': '+e.message);tx=null;try{dev.gatt.disconnect()}catch{}await nap(600)}}
- fast=false;throw Error('The printer connected but refused the label. Turn the printer off and on, then try again. If it still fails, open Printer setup and take a screenshot of the connection details.')};
+ fast=false;throw Error('The printer refused the label, most likely because it isn\'t paired. Hold its FEED button for 5 seconds until the Bluetooth light flashes, then connect again within 2 minutes and accept the pairing request.')};
+/* Portable Zebras often arrive set to CPCL only and ignore ZPL labels. The hybrid setting reads both, so other apps keep working. */
+const HYB='! U1 setvar "device.languages" "hybrid_xml_zpl"\r\n';
+const ready=async()=>{heard='';await push('! U1 getvar "device.languages"\r\n');for(let i=0;i<12&&!/".+"/.test(heard);i++)await nap(150);const l=/"([^"]*)"/.exec(heard)?.[1];log('language '+(l||'not given'));
+ if(l&&!/zpl/i.test(l)){await push(HYB);await nap(400);log('switched to hybrid');return' It was set to CPCL only, so I switched it to read ZPL labels too.'}return''};
 const bp=async(path,body)=>{let err;for(const u of location.protocol=='https:'?['https://localhost:9101/','http://localhost:9100/']:['http://localhost:9100/','https://localhost:9101/'])try{const r=await fetch(u+path,body?{method:'POST',body}:{});if(!r.ok)throw Error(await r.text()||'Printer error');return await r.text()}catch(e){err=e;if(!(e instanceof TypeError))throw e}throw Error('Can\'t reach Zebra Browser Print. Check that it is installed and running, and allow this page to use it if the browser asks.')};
 const usb=async str=>{let t=(await bp('default?type=printer')).trim(),d=t&&JSON.parse(t);if(!d?.uid)d=JSON.parse(await bp('available')||'{}').printer?.[0];if(!d)throw Error('Browser Print is running but found no Zebra printer. Check the cable and power.');await bp('write',JSON.stringify({device:d,data:str}))};
 const url=l=>draw(document.createElement('canvas'),l).toDataURL('image/png');
-const sys=async jobs=>{const{w,h}=dims(),s=$('sheet');s.innerHTML=`<style>@page{size:${w}in ${h}in;margin:0}#sheet img{width:${w}in;height:${h}in}</style>`+jobs.map(j=>`<img alt="" src="${url(j.l)}">`.repeat(j.n)).join('');await Promise.all([...s.querySelectorAll('img')].map(i=>i.decode()));print()};
+const sys=async jobs=>{const{w,h}=dims(),s=$('sheet');s.innerHTML=`<style>@page{size:${w}in ${h}in;margin:0}#sheet img{width:${w==3?2.8:w}in;height:${h}in;margin-left:${w==3?.1:0}in}</style>`+jobs.map(j=>`<img alt="" src="${url(j.l)}">`.repeat(j.n)).join('');await Promise.all([...s.querySelectorAll('img')].map(i=>i.decode()));print()};
 let busy=false;
 const run=async jobs=>{if(busy)return;const n=jobs.reduce((a,j)=>a+j.n,0),one=n==1?'1 label':n+' labels';
  if(inClaude)return say('This is the preview copy, which can\'t reach a printer. Save PNG works here. Use the downloaded file to print.',1);
@@ -208,16 +213,16 @@ $('mprint').onclick=()=>run(picks().map(m=>({l:medLabel(m),n:m.c})));
 $('ini').oninput=e=>{S.ini=e.target.value.trim().toUpperCase();save();prev()};
 $('vial').onchange=e=>{S.vial=e.target.value;save();all()};$('mid').onchange=e=>{S.mid=e.target.checked;save();prev()};
 $('setup').onclick=openSetup;$('done').onclick=()=>$('dlg').close();
-$('dlg').addEventListener('change',e=>{const t=e.target;if(t.name=='how')S.how=t.value;if(t.id=='size'||t.id=='dpi')S[t.id]=t.value;$('conn').hidden=S.how!='ble';save();head();showCase();prev()});
+$('dlg').addEventListener('change',e=>{const t=e.target;if(t.name=='how')S.how=t.value;if(/^(size|dpi|shift)$/.test(t.id))S[t.id]=t.value;$('conn').hidden=S.how!='ble';save();head();showCase();prev()});
 const tryIt=f=>async()=>{try{await f()}catch(e){say(e.name=='NotFoundError'?'No printer picked.':e.message,1)}};
 $('conn').onclick=tryIt(()=>connect());$('all').onclick=tryIt(()=>{S.how='ble';save();return connect(true)});
-$('zmode').onclick=tryIt(async()=>{const c='! U1 setvar "device.languages" "zpl"\r\n';if(S.how=='usb')await usb(c);else{if(!dev)await connect();if(!tx)await link();await push(c)}say('Sent. Print a test label to check.')});
+$('zmode').onclick=tryIt(async()=>{const c=HYB;if(S.how=='usb')await usb(c);else{if(!dev)await connect();if(!tx)await link();await push(c)}say('Sent. Print a test label to check.')});
 $('test').onclick=()=>run([{l:caseLabel('TEST123'),n:1}]);
 /* A checklist link can carry the ID after #, e.g. omps-labels.html#ABCD123. The part after # is never sent to the web server. */
 const fromLink=()=>{const h=decodeURIComponent(location.hash.slice(1)).toUpperCase();if(!inClaude&&/^[A-Z0-9-]{3,20}$/.test(h)){$('cid').value=h;typed=Date.now();showCase();prev();history.replaceState(null,'',location.pathname+location.search)}};
 addEventListener('hashchange',fromLink);
 /* An ID left on screen for 12 hours is cleared so it can't end up on the next case. */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('cid').value&&Date.now()-typed>432e5)$('cclr').click();else prev()}});
-$('ini').value=S.ini;$('vial').value=S.vial;$('mid').checked=S.mid;$('size').value=S.size;$('dpi').value=S.dpi;head();showCase();all();fromLink();
+$('ini').value=S.ini;$('vial').value=S.vial;$('mid').checked=S.mid;$('size').value=S.size;$('dpi').value=S.dpi;$('shift').value=S.shift;head();showCase();all();fromLink();
 }
 </script></body></html>
