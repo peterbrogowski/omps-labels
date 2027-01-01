@@ -41,13 +41,14 @@ canvas{display:block;max-width:100%;height:auto;background:#fff;border-radius:7p
 .bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0}.bar .in{display:flex;gap:12px;align-items:center;justify-content:space-between}
 #msg{font-size:15px}dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(580px,calc(100vw - 24px));max-height:90vh;padding:22px}dialog::backdrop{background:#021416b3}
 .opt{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.opt span{color:var(--soft);font-size:15px;display:block}
-summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}[hidden]{display:none!important}
+dialog details{border-top:1px solid var(--line)}dialog ol{margin:0 0 14px;padding-left:24px}dialog li{margin:5px 0}.fix{min-height:36px;padding:4px 12px;font-size:15px}summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}[hidden]{display:none!important}
+#hmsg{position:sticky;bottom:-22px;background:var(--bg);margin:0;padding:10px 0}#hmsg:empty{display:none}
 #sheet{display:none}
 @media(max-width:820px){.case,.meds{grid-template-columns:minmax(0,1fr);gap:24px}h2{font-size:28px}.stock{padding:16px}}
 @media print{body>*{display:none!important}body>#sheet{display:block!important}#sheet img{display:block;image-rendering:pixelated;break-after:page}#sheet img:last-child{break-after:auto}body{background:#fff}}
 </style></head><body>
 <header class="hero"><div class="in">
-<div class="top"><h1>OMPS case labels</h1><button id="setup" type="button">Printer: choose</button></div>
+<div class="top"><h1>OMPS case labels</h1><div class="acts" style="margin:0"><button id="help" type="button">Help</button><button id="setup" type="button">Printer: choose</button></div></div>
 <div class="case"><form id="cf"><h2>Case barcode</h2>
 <label for="cid">UNOS ID</label><input id="cid" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="ABCD123">
 <p class="note" id="cnote" role="status">Type the ID. The barcode builds as you type.</p>
@@ -59,14 +60,31 @@ summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}[hidden]{d
 <div id="list"></div>
 <h3>Add another PRN med</h3><form id="add" class="ed" style="padding-left:0"><div><label for="an">Medication</label><input id="an" maxlength="32" autocomplete="off"></div><div class="set" style="margin:0"><div><label for="aa">Amount and volume</label><input id="aa" maxlength="36" autocomplete="off"></div><div><label for="ad">Concentration or note (optional)</label><input id="ad" maxlength="44" autocomplete="off"></div></div><div class="acts" style="margin:0"><button>Add med</button><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="akeep">Keep on this device (name only)</label></div></form>
 </section><aside class="side"><h2 style="font-size:24px">What will print</h2><label class="opt" style="border:0;padding-bottom:0"><input type="checkbox" id="mid"><b>Put the case ID on med labels</b></label><div id="prev"></div></aside></main>
-<div class="bar"><div class="in"><span id="msg" role="status"></span><button class="go" id="mprint" type="button">Print med labels</button></div></div>
+<div class="bar"><div class="in"><span><span id="msg" role="status"></span> <button type="button" id="fix" class="fix" hidden>Show me the fix</button></span><button class="go" id="mprint" type="button">Print med labels</button></div></div>
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt" style="font-size:24px">Printer setup</h2><p class="sub">Saved on this device. You only do this once.</p>
 <label class="opt"><input type="radio" name="how" value="ble"><div><b>Portable Zebra, Bluetooth</b><span>Chrome or Edge on Windows, Mac or Android, not iPhone or iPad. First time: hold the printer's FEED button for 5 seconds until its Bluetooth light flashes, then connect.</span></div></label>
 <label class="opt"><input type="radio" name="how" value="usb"><div><b>Zebra plugged into this laptop, one click</b><span>Needs Zebra's free Browser Print app installed and running.</span></div></label>
 <label class="opt"><input type="radio" name="how" value="sys"><div><b>Regular print window</b><span>Works with any printer already installed on this computer. Set scale to 100% and margins to none.</span></div></label>
 <div class="set"><div><label for="size">Label size (width × height)</label><select id="size"><option value="2x1">2 × 1 in</option><option value="2.25x1.25">2.25 × 1.25 in</option><option value="2.25x0.75">2.25 × 0.75 in</option><option value="3x1">3 × 1 in</option><option value="3x2">3 × 2 in</option><option value="4x2">4 × 2 in</option></select></div><div><label for="dpi">Printer resolution</label><select id="dpi"><option value="203">203 dpi (most portables)</option><option value="300">300 dpi</option></select></div><div><label for="shift">Move printing to the right</label><select id="shift"><option value="0">No shift</option><option value="0.1">0.1 in</option><option value="0.2">0.2 in</option><option value="0.3">0.3 in</option><option value="0.4">0.4 in</option><option value="0.5">0.5 in</option></select></div></div>
-<div class="acts"><button id="conn" type="button">Connect Bluetooth printer</button><button id="test" type="button">Print a test label</button><button class="go" id="done" type="button">Done</button></div><p class="note" id="dmsg" role="status"></p>
-<details><summary>Printer not listed, or printing plain code</summary><p class="sub">Newer Zebras only accept a new computer in pairing mode: hold FEED for 5 seconds until the Bluetooth light flashes, then connect within 2 minutes. If the printer still isn't in the list, show every Bluetooth device and pick the printer's name, which is usually its serial number.</p><div class="acts"><button id="all" type="button">Show all Bluetooth devices</button><button id="zmode" type="button">Turn on ZPL labels</button></div><p class="sub" style="margin-top:12px">Connection details: <span id="diag">none yet</span></p></details></dialog>
+<div class="acts"><button id="conn" type="button">Connect Bluetooth printer</button><button id="test" type="button">Print a test label</button><button class="go" id="done" type="button">Done</button></div><p class="note" id="dmsg" role="status"></p><button type="button" id="dfix" class="fix" hidden>Show me the fix</button>
+<p class="sub" style="margin-top:14px"><button type="button" id="dhelp" style="border:0;padding:0">Setup steps and troubleshooting</button></p></dialog>
+<dialog id="hlp" aria-labelledby="ht"><div class="hd" style="justify-content:space-between"><h2 id="ht" style="font-size:24px;margin:0">Help</h2><button type="button" id="hx" style="border-color:var(--act)">Close</button></div>
+<h3>Set up</h3>
+<details id="h-ble"><summary>Portable Zebra over Bluetooth</summary><ol><li>Turn on the printer, load labels and close the cover.</li><li>Hold <b>FEED for 5 seconds</b> until the Bluetooth light flashes. You have 2 minutes to connect.</li><li>Open this page in <b>Chrome or Edge</b>.</li><li>Tap <b>Printer</b> at the top, then <b>Portable Zebra, Bluetooth</b>.</li><li>Pick the label size that matches your roll.</li><li>Tap <b>Connect Bluetooth printer</b>, pick the printer (usually its serial number) and tap <b>Pair</b>.</li><li>Tap <b>Print a test label</b>.</li></ol></details>
+<details id="h-usb"><summary>Zebra plugged into a laptop</summary><ol><li>Plug in the printer and turn it on.</li><li>For the print window: add the Zebra as a printer on the laptop, then choose <b>Regular print window</b> here.</li><li>For one-click printing: install Zebra Browser Print, start it, then choose <b>Zebra plugged into this laptop</b>. Allow this page if the browser asks.</li><li>Pick your label size and tap <b>Print a test label</b>.</li></ol></details>
+<details id="h-day"><summary>Every case</summary><ol><li>Tap <b>New case</b>, then type the UNOS ID and read it back.</li><li>Tap <b>Print barcode</b>.</li><li>Enter your initials and pick your heparin vial.</li><li>Check which meds are ticked. Enter an amount wherever it's asked for.</li><li>Tap <b>Print med labels</b>. Check every label against the vial and the order.</li></ol></details>
+<h3>What's going wrong?</h3>
+<details id="h-list"><summary>My printer isn't in the list</summary><ol><li>Hold FEED for 5 seconds until the Bluetooth light flashes, then try again within 2 minutes.</li><li>Stay within a few feet, and turn Bluetooth off on any phone or laptop that used this printer before.</li><li>On a Mac, open System Settings, Privacy &amp; Security, Bluetooth, and turn on your browser.</li><li>Still missing? Show every device and look for the printer's serial number.</li></ol><div class="acts"><button id="all" type="button">Show all Bluetooth devices</button></div></details>
+<details id="h-pair"><summary>It connects, but the label fails</summary><ol><li>Turn the printer off and on.</li><li>Hold FEED for 5 seconds until the Bluetooth light flashes.</li><li>Connect again and say yes to any pairing request.</li><li>Close other apps that may be using the printer.</li><li>If it keeps failing, plug in the USB cable, or copy the connection details below and send them to your manager.</li></ol></details>
+<details id="h-none"><summary>It says sent, but nothing prints</summary><ol><li>Press FEED once. If no label comes out, check the roll, cover and battery.</li><li>Tap <b>Turn on ZPL labels</b>. Some Zebras ignore labels until this is set.</li><li>Print a test label.</li></ol><div class="acts"><button type="button" class="z">Turn on ZPL labels</button><button type="button" class="t">Print a test label</button></div></details>
+<details id="h-code"><summary>It prints lines of code</summary><p>The printer is in the wrong language. Fix it here, then print a test label.</p><div class="acts"><button type="button" class="z">Turn on ZPL labels</button><button type="button" class="t">Print a test label</button></div></details>
+<details id="h-blank"><summary>Labels come out blank or faint</summary><ol><li>Scratch the label with a fingernail. Only the side that darkens can print. If that side faces away from the print head, turn the roll over.</li><li>If neither side darkens, the labels are the wrong type for a portable Zebra.</li><li>Clean the print head with an alcohol wipe and let it dry.</li></ol></details>
+<details id="h-cut"><summary>Text is cut off or off center</summary><ol><li>Open <b>Printer</b> and match the label size to your roll.</li><li>If printing sits too far left, raise <b>Move printing to the right</b> one step at a time.</li><li>In the regular print window, set scale to 100%, margins to none and the paper size to your label.</li></ol></details>
+<details id="h-scan"><summary>The barcode won't scan</summary><ol><li>Check that no bars are missing or cut off.</li><li>Clean the print head, then reprint.</li><li>Use a wider label if you have one.</li></ol></details>
+<details id="h-bp"><summary>It can't reach Zebra Browser Print</summary><ol><li>Make sure Browser Print is installed and running.</li><li>If the browser asks to let this page reach apps on this device, allow it.</li><li>Check the cable and power, then try again.</li><li>Or switch to <b>Regular print window</b>.</li></ol></details>
+<details id="h-web"><summary>This browser can't use Bluetooth</summary><ol><li>Use Chrome or Edge on a Mac, Windows laptop or Android phone. Safari and Firefox can't do it.</li><li>iPhone and iPad browsers can't either. Save the label as a PNG, or use a laptop.</li></ol></details>
+<details id="h-stop"><summary>Nothing works and I need labels now</summary><p>Handwrite them. Include the medication, amount, volume, concentration, date, time and your initials. Sort the printer out after the case.</p></details>
+<h3>Connection details</h3><p class="sub" style="overflow-wrap:anywhere"><span id="diag">Nothing yet. Connect a printer first.</span></p><div class="acts"><button type="button" id="cp">Copy details</button></div><p class="note" id="hmsg" role="status"></p></dialog>
 <div id="sheet" aria-hidden="true"></div>
 <script>
 {
@@ -143,16 +161,20 @@ const zpl=({L,W,H},n=1)=>`^XA^CI28^PW${W+sh()}^LL${H}^LH${sh()},0`+L.map(o=>{con
 /* ---------- Printing ---------- */
 const SVC='38eb4a80-c570-11e3-9507-0002a5d5c51b',TX='38eb4a82-c570-11e3-9507-0002a5d5c51b';let dev,tx;
 const names={ble:'Bluetooth Zebra',usb:'Zebra on this laptop',sys:'print window'};
-const say=(t,bad)=>{for(const i of['msg','dmsg']){$(i).textContent=t;$(i).className=bad?'bad':''}$('dmsg').classList.add('note')};
+let topic='';const say=(t,bad,top='')=>{topic=top;for(const i of['msg','dmsg','hmsg']){$(i).textContent=t;$(i).className=bad?'bad':''}$('dmsg').classList.add('note');$('hmsg').classList.add('note');$('fix').hidden=$('dfix').hidden=!top};
+/* Errors carry the help topic that fixes them. */
+const oops=(t,top)=>Object.assign(Error(t),{top});
+const showHelp=(top='')=>{$('dlg').close();for(const d of $('hlp').querySelectorAll('details'))d.open=d.id=='h-'+top;if(!$('hlp').open)$('hlp').showModal();if(top)$('h-'+top).scrollIntoView({block:'start'});else $('hlp').scrollTop=0};
+const fail=(e,pre='')=>e.name=='NotFoundError'?say('No printer picked.',1,'list'):say(pre+(e.message||'Printing failed.'),1,e.top||(S.how=='ble'?'pair':S.how=='usb'?'bp':''));
 const RX='38eb4a81-c570-11e3-9507-0002a5d5c51b',nap=ms=>new Promise(r=>setTimeout(r,ms));
 let diag='',heard='';const log=t=>{diag+=(diag&&' · ')+t;$('diag').textContent=diag};
-const link=async()=>{diag=diag.slice(-600);log('v4');let step='connect';try{const g=await dev.gatt.connect();step='find service';const s=await g.getPrimaryService(SVC);step='find channel';const c=await s.getCharacteristic(TX),p=c.properties||{};
+const link=async()=>{diag=diag.slice(-600);log('v5');let step='connect';try{const g=await dev.gatt.connect();step='find service';const s=await g.getPrimaryService(SVC);step='find channel';const c=await s.getCharacteristic(TX),p=c.properties||{};
   log('write '+(p.write?'yes':'no')+', fast write '+(p.writeWithoutResponse?'yes':'no'));
   try{const d=await g.getPrimaryService(0x180A),v=await(await d.getCharacteristic(0x2A24)).readValue();log('model '+new TextDecoder().decode(v).replace(/\0/g,''))}catch{log('model not given')}
   /* Asking to listen also makes the computer offer to pair, when the printer insists on pairing. */
   try{const r=await s.getCharacteristic(RX);r.addEventListener?.('characteristicvaluechanged',e=>{heard+=new TextDecoder().decode(e.target.value)});await r.startNotifications();log('listening')}catch(e){log('listen: '+e.message)}
   tx=c}catch(e){log(step+': '+e.message);throw e}};
-const connect=async all=>{if(!navigator.bluetooth)throw Error('This browser can\'t use Bluetooth. Open this page in Chrome or Edge on a laptop or Android phone.');
+const connect=async all=>{if(!navigator.bluetooth)throw oops('This browser can\'t use Bluetooth. Open this page in Chrome or Edge on a laptop or Android phone.','web');
  dev=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:[SVC,0x180A]}:{filters:[{services:[SVC]},{services:[0xFE79]},{namePrefix:'XX'},{namePrefix:'ZQ'},{namePrefix:'Zebra'}],optionalServices:[SVC,0x180A]});
  dev.addEventListener('gattserverdisconnected',()=>{tx=null;head()});say('Connecting…');await link();head();const n=dev.name||'printer';say('Connected to '+n+'. Checking its settings…');say('Connected to '+n+'.'+await ready());head()};
 /* Small pieces, each retried after a pause, because printers refuse data while they are busy. If the confirmed kind of write keeps failing, reconnect and use the unconfirmed kind. */
@@ -160,7 +182,7 @@ let fast=false;
 const pieces=async b=>{for(let i=0;i<b.length;i+=20){const part=b.slice(i,i+20);for(let k=0;;k++)try{if(fast){await tx.writeValueWithoutResponse(part);await nap(25)}else await tx.writeValueWithResponse(part);break}catch(e){if(k>=3||!dev.gatt.connected)throw Object.assign(e,{at:i});await nap(150*(k+1))}}};
 const push=async str=>{const b=new TextEncoder().encode(str);let err;
  for(const mode of[fast,!fast]){fast=mode;try{if(!tx||!dev.gatt.connected)await link();await pieces(b);return}catch(e){err=e;log((mode?'fast ':'')+'write stopped at '+(e.at??'start')+' of '+b.length+': '+e.message);tx=null;try{dev.gatt.disconnect()}catch{}await nap(600)}}
- fast=false;throw Error('The printer refused the label, most likely because it isn\'t paired. Hold its FEED button for 5 seconds until the Bluetooth light flashes, then connect again within 2 minutes and accept the pairing request.')};
+ fast=false;throw oops('The printer refused the label, most likely because it isn\'t paired.','pair')};
 /* Portable Zebras often arrive set to CPCL only and ignore ZPL labels. The hybrid setting reads both, so other apps keep working. */
 const HYB='! U1 setvar "device.languages" "hybrid_xml_zpl"\r\n';
 const ready=async()=>{heard='';await push('! U1 getvar "device.languages"\r\n');for(let i=0;i<12&&!/".+"/.test(heard);i++)await nap(150);const l=/"([^"]*)"/.exec(heard)?.[1];log('language '+(l||'not given'));
@@ -176,7 +198,7 @@ const run=async jobs=>{if(busy)return;const n=jobs.reduce((a,j)=>a+j.n,0),one=n=
  try{if(S.how=='sys'){await sys(jobs);say('Print window opened for '+one+'.')}
   else if(S.how=='usb'){say('Sending '+one+'…');await usb(jobs.map(j=>zpl(j.l,j.n)).join(''));say('Sent '+one+' to the printer.')}
   else{if(!dev)await connect();if(!tx)await link();for(const j of jobs){say(`Sending label ${sent+1} of ${jobs.length}…`);await push(zpl(j.l,j.n));sent++}say('Sent '+one+' to the printer.')}}
- catch(e){tx=null;say(e.name=='NotFoundError'?'No printer picked.':(sent?`Stopped after ${sent} of ${jobs.length}. Check what printed before you retry. `:'')+(e.message||'Printing failed.'),1)}
+ catch(e){tx=null;fail(e,sent?`Stopped after ${sent} of ${jobs.length}. Check what printed before you retry. `:'')}
  busy=false;head()};
 
 /* ---------- Screen ---------- */
@@ -197,7 +219,7 @@ const png=async(l,name)=>{const c=draw(document.createElement('canvas'),l),blob=
  try{if(inClaude){const d=await claude.use('downloads');if(!d)return say('Saving isn\'t available in this view.',1);await d.save({filename:name,data:blob});return}
   const f=new File([blob],name,{type:'image/png'});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}catch(e){if(e.name!='AbortError')say('The PNG was not saved.',1)}};
-const openSetup=()=>{for(const r of document.getElementsByName('how'))r.checked=r.value==S.how;$('conn').hidden=S.how!='ble';$('dlg').showModal()};
+const openSetup=()=>{for(const r of document.getElementsByName('how'))r.checked=r.value==S.how;$('conn').hidden=S.how!='ble';$('hlp').close();if(!$('dlg').open)$('dlg').showModal()};
 
 $('cf').onsubmit=e=>{e.preventDefault();if(okId())run([{l:caseLabel(id()),n:ccop}])};
 $('cid').oninput=()=>{typed=Date.now();showCase();if(S.mid)prev()};
@@ -214,10 +236,14 @@ $('ini').oninput=e=>{S.ini=e.target.value.trim().toUpperCase();save();prev()};
 $('vial').onchange=e=>{S.vial=e.target.value;save();all()};$('mid').onchange=e=>{S.mid=e.target.checked;save();prev()};
 $('setup').onclick=openSetup;$('done').onclick=()=>$('dlg').close();
 $('dlg').addEventListener('change',e=>{const t=e.target;if(t.name=='how')S.how=t.value;if(/^(size|dpi|shift)$/.test(t.id))S[t.id]=t.value;$('conn').hidden=S.how!='ble';save();head();showCase();prev()});
-const tryIt=f=>async()=>{try{await f()}catch(e){say(e.name=='NotFoundError'?'No printer picked.':e.message,1)}};
+const tryIt=f=>async()=>{try{await f()}catch(e){fail(e)}};
 $('conn').onclick=tryIt(()=>connect());$('all').onclick=tryIt(()=>{S.how='ble';save();return connect(true)});
-$('zmode').onclick=tryIt(async()=>{const c=HYB;if(S.how=='usb')await usb(c);else{if(!dev)await connect();if(!tx)await link();await push(c)}say('Sent. Print a test label to check.')});
-$('test').onclick=()=>run([{l:caseLabel('TEST123'),n:1}]);
+const zOn=tryIt(async()=>{const c=HYB;if(S.how=='usb')await usb(c);else{if(!dev)await connect();if(!tx)await link();await push(c)}say('Sent. Print a test label to check.')});
+const testNow=()=>run([{l:caseLabel('TEST123'),n:1}]);$('test').onclick=testNow;
+for(const b of document.querySelectorAll('.z'))b.onclick=()=>S.how&&S.how!='sys'?zOn():say('Choose Bluetooth or the plugged-in Zebra under Printer first. The regular print window can\'t change this setting.',1);
+for(const b of document.querySelectorAll('.t'))b.onclick=testNow;
+$('help').onclick=$('dhelp').onclick=()=>showHelp();$('fix').onclick=$('dfix').onclick=()=>showHelp(topic);$('hx').onclick=()=>$('hlp').close();
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('diag').textContent);$('hmsg').textContent='Copied.'}catch{$('hmsg').textContent='Select the text above and copy it.'}};
 /* A checklist link can carry the ID after #, e.g. omps-labels.html#ABCD123. The part after # is never sent to the web server. */
 const fromLink=()=>{const h=decodeURIComponent(location.hash.slice(1)).toUpperCase();if(!inClaude&&/^[A-Z0-9-]{3,20}$/.test(h)){$('cid').value=h;typed=Date.now();showCase();prev();history.replaceState(null,'',location.pathname+location.search)}};
 addEventListener('hashchange',fromLink);
